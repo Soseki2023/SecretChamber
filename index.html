@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape room de cumpleaños</title>
+<meta name="claude:search" content="Juego de escape room online para felicitar un cumpleaños, con escenas que alternan un mundo de magos y una ciudad oscura de superhéroes. El jugador resuelve seis candados (lógica numérica, acertijos, cifrado espejo, villanos, hechizos y código Morse), consigue letras y las ordena para abrir la sala final con la felicitación. Estética nocturna con pergaminos y pantallas oscuras.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: misterioso y festivo, una noche de magia y de vigilancia en la ciudad
+   IDEA: un expediente de seis pruebas, mitad pergamino mágico, mitad informe nocturno
+   PICTURE: el candado de cada escena, grande, sobre cielo de medianoche con luna
+   COLOUR and TYPE: noche #12102a, pergamino #f6efe0, escarlata #9c1c2b, amarillo señal #f5c518; Cinzel Decorative + Inter
+   LAYOUT: una columna central de 560px, una escena por pantalla */
+:root{color-scheme:light dark;--bg:light-dark(#1c1940,#0c0a1e);--soft:#d9d4f2;--gold:#f5c518;--red:#9c1c2b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:#fff;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;background:radial-gradient(circle at 85% 8%,#fff8d6 0 34px,rgba(255,248,214,.25) 36px,transparent 90px),radial-gradient(1px 1px at 20% 30%,#fff 50%,transparent),radial-gradient(1px 1px at 60% 12%,#fff 50%,transparent),radial-gradient(1px 1px at 40% 60%,#fff 50%,transparent),radial-gradient(1px 1px at 75% 45%,#fff 50%,transparent),radial-gradient(1px 1px at 10% 80%,#fff 50%,transparent),var(--bg);background-attachment:fixed}
+h1,h2{font-family:"Cinzel Decorative",Georgia,serif;font-weight:700;line-height:1.08;text-wrap:balance;margin:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(5vw,16px);background:rgba(0,0,0,.4);font-weight:600;font-size:14px;flex-wrap:wrap}
+.reel{display:flex;gap:6px}.reel span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:2px solid rgba(255,255,255,.35);font-size:13px}
+.reel span.on{background:var(--gold);color:#111;border-color:var(--gold)}
+.clock{font-variant-numeric:tabular-nums;white-space:nowrap}
+main{max-width:560px;margin:0 auto;padding:clamp(20px,4vw,44px) 16px 60px}
+</style>
+<div class="top"><div class="reel" id="reel" aria-label="Letras conseguidas"></div><div class="clock">⏱ <span id="clock">00:00</span></div></div>
+
+<style>
+.ticket{border-radius:14px;padding:26px 22px 24px;position:relative;box-shadow:0 18px 40px rgba(0,0,0,.55)}
+.ticket.hp{background:linear-gradient(#f8f2e3,#efe3c6);color:#2b1d12}
+.ticket.bat{background:linear-gradient(#22252c,#15171c);color:#e9ecf2;border:1px solid #3a3f4a}
+.scene{font-size:13px;font-weight:800}
+.hp .scene{color:var(--red)}.bat .scene{color:var(--gold)}
+.ticket h2{font-size:clamp(26px,6.5vw,38px);margin:6px 0 18px;padding-bottom:16px;border-bottom:2px dashed}
+.hp h2{border-color:#d6c49c}.bat h2{border-color:#3a3f4a}
+.ticket p{margin:0 0 12px}
+.clue{padding:12px 14px;border-radius:6px;margin:14px 0}
+.hp .clue{background:rgba(156,28,43,.07);border-left:4px solid var(--red)}
+.bat .clue{background:rgba(245,197,24,.08);border-left:4px solid var(--gold)}
+.cipher{font:800 clamp(20px,6vw,32px)/1.3 ui-monospace,Menlo,monospace;letter-spacing:.14em;text-align:center;margin:16px 0;overflow-wrap:anywhere}
+.hp .cipher{color:#6b1420}.bat .cipher{color:var(--gold)}
+table.codes{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:15px}
+.codes td{padding:8px 6px;border-bottom:1px solid rgba(0,0,0,.12);vertical-align:middle}
+.codes td:first-child{font:800 22px ui-monospace,monospace;letter-spacing:.2em;white-space:nowrap;width:7ch}
+ol.q{padding-left:22px;margin:8px 0 14px}ol.q li{margin-bottom:8px}
+</style>
+<main id="app"></main>
+
+<style>
+.lock{margin:22px auto 6px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.shackle{width:110px;height:64px;border:14px solid #9a9aa3;border-bottom:0;border-radius:60px 60px 0 0;margin-bottom:-14px;transition:transform .5s}
+.lock.open .shackle{transform:translateY(-22px) rotate(-14deg);transform-origin:right bottom}
+.body{border-radius:16px;padding:18px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.2);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%}
+.hp .body{background:linear-gradient(#c9a24a,#9b7526)}.bat .body{background:linear-gradient(#4a505c,#2c3038)}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial button{width:50px;height:36px;border:0;border-radius:8px;background:rgba(0,0,0,.22);color:#fff;font-size:18px}
+.dial output{width:50px;height:56px;display:grid;place-items:center;background:#111;color:#fff;border-radius:8px;font:800 30px/1 ui-monospace,monospace}
+.body input{width:100%;height:56px;border:0;border-radius:10px;padding:0 14px;font:800 20px Inter,sans-serif;text-transform:uppercase;letter-spacing:.1em;text-align:center;background:#111;color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;width:100%}
+.btn{flex:1 1 160px;min-height:48px;border:0;border-radius:10px;padding:10px 16px;font-weight:800}
+.hp .btn{background:var(--red);color:#fff}.bat .btn{background:var(--gold);color:#111}
+.btn.ghost{background:transparent!important;border:2px solid currentColor;opacity:.75}
+.hp .btn.ghost{color:#6b1420}.bat .btn.ghost{color:#e9ecf2}
+.btn:disabled{opacity:.4}
+.msg{min-height:24px;font-weight:600;text-align:center}
+.hp .msg.bad{color:var(--red)}.bat .msg.bad{color:#ff7a7a}.msg.ok{color:#2e9a52}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.hints p{border-radius:8px;padding:10px 12px;font-size:15px}
+.hp .hints p{background:#fff8d9}.bat .hints p{background:#2d313a}
+.gotit{background:#111;color:#fff;border-radius:12px;padding:16px;text-align:center;margin-top:14px}
+.gotit b{display:block;font:700 54px/1 "Cinzel Decorative",serif;color:var(--gold);margin:6px 0}
+.big{margin-top:16px;min-height:56px;padding:0 34px;border:0;border-radius:40px;background:var(--gold);color:#111;font-weight:800;font-size:18px}
+</style>
+
+<style>
+.intro{text-align:center;background:rgba(10,9,26,.75);border:2px solid rgba(245,197,24,.6);border-radius:18px;padding:34px 20px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.intro .who{font-size:15px;color:var(--soft);letter-spacing:.04em}
+.intro h1{font-size:clamp(40px,11vw,60px);color:var(--gold);margin:8px 0}
+.intro p{color:var(--soft);max-width:44ch;margin:12px auto}
+.small{font-size:13px;color:var(--soft);margin-top:18px}
+.final{text-align:center}
+.final h1{font-size:clamp(34px,9vw,54px);color:var(--gold);margin:8px 0 16px}
+.card{background:#f8f2e3;color:#2b1d12;border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.card img,.card svg{display:block;width:100%;height:auto}
+.card .txt{padding:20px 22px 24px;font-size:17px}
+.addr{display:inline-block;margin:6px 0 12px;padding:6px 14px;border-radius:30px;background:rgba(0,0,0,.45);font-size:14px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
+</style>
+<canvas id="confetti"></canvas>
+
+<script>
+{
+/* ===== PERSONALIZA AQUÍ ===== */
+const CONFIG = {
+  nombre: "Nacho",
+  edad: 48,
+  de: "Tus amigos",
+  mensaje: "Has descifrado hechizos, burlado a los villanos y abierto todos los candados. 48 años y sigues siendo el mejor detective y el mago más listo que conocemos. ¡Feliz cumpleaños!",
+  imagen: ""      // la foto final se añadirá aquí
+};
+/* ============================ */
+
+const LOCKS = [
+  {k:"hp", t:"La cámara de Gringotts", tipo:"num", n:3, r:"042", letra:"M",
+   html:`<p>Un duende de Gringotts te cierra el paso. Solo abrirá la cámara si adivinas su combinación de tres cifras. Te deja estas notas:</p>
+   <table class="codes"><tr><td>682</td><td>Una cifra es correcta y está bien colocada.</td></tr>
+   <tr><td>614</td><td>Una cifra es correcta, pero está mal colocada.</td></tr>
+   <tr><td>206</td><td>Dos cifras son correctas, pero las dos están mal colocadas.</td></tr>
+   <tr><td>738</td><td>Ninguna cifra es correcta.</td></tr>
+   <tr><td>780</td><td>Una cifra es correcta, pero está mal colocada.</td></tr></table>`,
+   pistas:["Por la nota 738, el 7, el 3 y el 8 quedan descartados.","De la nota 780 se deduce que el 0 está en el código, pero no en tercera posición.","El código termina en 2."]},
+  {k:"bat", t:"El acertijo de Enigma", tipo:"txt", r:["AGUJERO","HOYO","UNAGUJERO","UNHOYO"], letra:"T",
+   html:`<p>Las pantallas de la Batcueva se encienden con un signo de interrogación verde. Enigma ha dejado un mensaje:</p>
+   <div class="clue"><i>«Detective, no me puedes coger con las manos, pero sí cavar.<br>Cuanto más me quitas, más grande me hago.<br>Si me llenas, desaparezco.<br>¿Qué soy?»</i></div>`,
+   pistas:["No es un objeto, es más bien una ausencia.","Lo hace una pala en la tierra… o una polilla en un jersey."]},
+  {k:"hp", t:"El espejo de Oesed", tipo:"txt", r:["TRAVESURAREALIZADA"], letra:"O",
+   html:`<p>En el mapa del merodeador aparece una frase, pero escrita como se vería en el espejo de Oesed:</p>
+   <div class="cipher">GIZEVHFIZ IVZORAZWZ</div>
+   <div class="clue">En este espejo el alfabeto se refleja: la primera letra se convierte en la última, la segunda en la penúltima… (sin la Ñ).</div><p>Escribe la frase original. Es la que se dice para borrar el mapa.</p>`,
+   pistas:["A↔Z, B↔Y, C↔X… La G es una T.","Son dos palabras: TRAVESURA y otra más."]},
+  {k:"bat", t:"Fuga en Arkham", tipo:"txt", r:["NOCHE"], letra:"H",
+   html:`<p>Cinco internos se han escapado del Asilo Arkham. Identifica a cada villano y quédate con la letra que se indica:</p>
+   <ol class="q"><li>Elegante, de esmoquin y monóculo, pasea con su paraguas entre aves → <b>3.ª letra</b></li>
+   <li>Ríe sin parar y siempre lleva un naipe en la manga → <b>2.ª letra</b></li>
+   <li>Ladrona felina, ágil y con látigo → <b>1.ª letra</b> de su nombre en inglés</li>
+   <li>Planta venenosa, pelo rojo y un beso mortal → <b>1.ª letra</b> de su nombre en español</li>
+   <li>Usa el gas del miedo y lleva un saco en la cabeza → <b>1.ª letra</b> de su nombre en español</li></ol>
+   <p>Juntas forman la palabra en la que patrulla el caballero oscuro.</p>`,
+   pistas:["Pingüino, Joker…","El último es el Espantapájaros."]},
+  {k:"hp", t:"Clase de Encantamientos", tipo:"num", n:4, r:"5935", letra:"A",
+   html:`<p>El profesor Flitwick ha cerrado el aula con un candado de cuatro cifras. En la pizarra pone:</p>
+   <div class="clue">Cada cifra es el <b>número de letras</b> del hechizo que sirve para…</div>
+   <ol class="q"><li>…encender la luz de la varita.</li><li>…abrir una cerradura.</li><li>…apagar la luz de la varita.</li><li>…atraer un objeto hacia ti.</li></ol>`,
+   pistas:["El primero es LUMOS: 5 letras.","El segundo es ALOHOMORA, el tercero NOX."]},
+  {k:"bat", t:"La batseñal", tipo:"num", n:2, r:"48", letra:"G",
+   html:`<p>El comisario Gordon enciende la batseñal, pero esta noche parpadea de forma extraña. Alfred apunta lo que ve:</p>
+   <div class="cipher">· · · · —&nbsp;&nbsp;&nbsp;— — — · ·</div>
+   <div class="clue">Son dos cifras en un código que usaban los telegrafistas. Puntos y rayas.</div>`,
+   pistas:["Es código Morse. En Morse, los números tienen siempre cinco señales.","El 1 es · — — — — y el 6 es — · · · ·. Resulta un número muy especial para ti hoy."]}
+];
+const FINAL = {r:["GOTHAM"]};
+
+const $ = s=>document.querySelector(s), app=$("#app");
+const norm = s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="escapeNacho";
+let st={step:-1,t0:0,end:0};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s.step=="number")st=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+function reel(){$("#reel").innerHTML=LOCKS.map((l,i)=>`<span class="${i<st.step?'on':''}">${i<st.step?l.letra:'?'}</span>`).join("")}
+function tick(){
+  const ms=st.t0?((st.end||Date.now())-st.t0):0, s=Math.floor(ms/1000);
+  $("#clock").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+}
+setInterval(tick,1000);
+
+function intro(){
+  app.innerHTML=`<section class="intro"><div class="who">Expediente confidencial para</div><h1>${esc(CONFIG.nombre)}</h1>
+  <p>Esta noche, el mundo mágico y Gotham se han cruzado. Seis escenas, seis candados: unos los guarda la magia y otros los villanos de la ciudad.</p>
+  <p>Cada candado te dará una letra. Con todas ellas llegarás a la sala final, donde te espera una sorpresa.</p>
+  <button class="big" id="go">Aceptar la misión</button>
+  <div class="small">Hay pistas en cada escena, pero un buen detective no las necesita. El reloj corre…</div></section>`;
+  $("#go").onclick=()=>{st={step:0,t0:Date.now(),end:0};save();render()};
+}
+
+function lockUI(l){
+  if(l.tipo=="num") return `<div class="body" id="dials">${Array.from({length:l.n},(_,i)=>`<div class="dial"><button data-d="${i}" data-v="1" aria-label="Subir cifra ${i+1}">▲</button><output id="d${i}">0</output><button data-d="${i}" data-v="-1" aria-label="Bajar cifra ${i+1}">▼</button></div>`).join("")}</div>`;
+  return `<div class="body"><input id="ans" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Escribe la clave" aria-label="Respuesta"></div>`;
+}
+
+function scene(i){
+  const l=i<LOCKS.length?LOCKS[i]:null;
+  const k=l?l.k:"bat", t=l?l.t:"La sala final";
+  const body=l?l.html:`<p>Tienes todas las letras del expediente. Ordénalas para abrir la última puerta:</p>
+    <div class="cipher">${LOCKS.map(x=>x.letra).join(" ")}</div><div class="clue">Es la ciudad que el caballero oscuro protege cada noche.</div>`;
+  const pistas=l?l.pistas:["Empieza por G.","Seis letras: G _ _ _ _ M"];
+  app.innerHTML=`<article class="ticket ${k}"><div class="scene">${l?`Escena ${i+1} de ${LOCKS.length}`:"Escena final"}</div><h2>${t}</h2>${body}
+    <div class="lock" id="lock"><div class="shackle"></div>${lockUI(l||{tipo:"txt"})}
+    <div class="row"><button class="btn" id="try">Abrir candado</button><button class="btn ghost" id="hint">Pedir pista</button></div>
+    <div class="msg" id="msg" role="status"></div></div><div class="hints" id="hints"></div><div id="after"></div></article>`;
+  let h=0;
+  $("#hint").onclick=()=>{if(h<pistas.length){$("#hints").insertAdjacentHTML("beforeend",`<p>💡 ${pistas[h++]}</p>`)}if(h>=pistas.length)$("#hint").disabled=true};
+  if(l&&l.tipo=="num"){$("#dials").onclick=e=>{const b=e.target.closest("button");if(!b)return;const o=$("#d"+b.dataset.d);o.textContent=(+o.textContent+ +b.dataset.v+10)%10}}
+  const inp=$("#ans"); if(inp){inp.onkeydown=e=>{if(e.key=="Enter")check()}}
+  $("#try").onclick=check;
+  function check(){
+    const val=l&&l.tipo=="num"?Array.from({length:l.n},(_,q)=>$("#d"+q).textContent).join(""):norm($("#ans").value);
+    const want=[].concat(l?l.r:FINAL.r), ok=want.includes(val), m=$("#msg");
+    if(!ok){m.className="msg bad";m.textContent="El candado no cede… prueba otra vez.";const b=$("#lock .body");b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");return}
+    $("#lock").classList.add("open");m.className="msg ok";m.textContent="¡Clic! Candado abierto.";
+    $("#try").disabled=true;$("#hint").disabled=true;
+    if(l){
+      const extra=l.r==="48"?`<p style="margin:8px 0 0">48… ¿te suena de algo? 😉</p>`:"";
+      $("#after").innerHTML=`<div class="gotit">Letra conseguida<b>${l.letra}</b>${extra}<button class="big" id="next">Siguiente escena</button></div>`;
+      st.step=i+1;save();reel();$("#next").onclick=render;
+    } else {st.step=LOCKS.length+1;st.end=Date.now();save();setTimeout(render,900)}
+  }
+}
+
+function cardSVG(){
+  const candles=[0,1,2,3,4].map(c=>{const x=230+c*35;return `<rect x="${x-5}" y="150" width="10" height="40" rx="3" fill="#f8f2e3"/><path d="M${x} 128 q8 12 0 20 q-8-8 0-20z" fill="#f5c518"/>`}).join("");
+  return `<svg viewBox="0 0 600 380" role="img" aria-label="Tarjeta de felicitación con una tarta y velas">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0a1e"/><stop offset="1" stop-color="#2a2160"/></linearGradient></defs>
+  <rect width="600" height="380" fill="url(#sky)"/>
+  <circle cx="500" cy="70" r="40" fill="#fff8d6"/><circle cx="500" cy="70" r="60" fill="#fff8d6" opacity=".15"/>
+  ${Array.from({length:30},(_,s)=>`<circle cx="${(s*97)%600}" cy="${(s*53)%160}" r="${s%3?1:1.8}" fill="#fff"/>`).join("")}
+  <path d="M0 380 V300 h40 v-40 h30 v60 h40 v-90 h35 v90 h30 v-50 h45 v50 h290 v-70 h35 v-40 h30 v110 h40 v-60 h35 v-30 h30 v90 z" fill="#07061a"/>
+  ${candles}
+  <rect x="190" y="190" width="220" height="60" rx="8" fill="#9c1c2b"/><rect x="170" y="245" width="260" height="70" rx="8" fill="#c9a24a"/>
+  <text x="300" y="296" text-anchor="middle" font-family="Cinzel Decorative,serif" font-weight="700" font-size="40" fill="#2b1d12">${esc(CONFIG.edad)}</text>
+  <text x="300" y="70" text-anchor="middle" font-family="Cinzel Decorative,serif" font-weight="700" font-size="30" fill="#f5c518">Feliz cumpleaños</text>
+  <text x="300" y="356" text-anchor="middle" font-family="Cinzel Decorative,serif" font-weight="700" font-size="30" fill="#fff">${esc(CONFIG.nombre)}</text></svg>`;
+}
+
+function final(){
+  const s=Math.floor((st.end-st.t0)/1000);
+  app.innerHTML=`<section class="final"><div class="addr">🔓 Misión completada en ${Math.floor(s/60)} min ${s%60} s</div>
+  <h1>¡Feliz ${esc(CONFIG.edad)} cumpleaños, ${esc(CONFIG.nombre)}!</h1>
+  <div class="card">${CONFIG.imagen?`<img src="${esc(CONFIG.imagen)}" alt="Felicitación">`:cardSVG()}
+  <div class="txt"><p>${esc(CONFIG.mensaje)}</p><p><b>— ${esc(CONFIG.de)}</b></p></div></div>
+  <button class="big" id="again">Volver a jugar</button></section>`;
+  $("#again").onclick=()=>{st={step:-1,t0:0,end:0};save();render()};
+  confetti();
+}
+
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const c=$("#confetti"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const cols=["#f5c518","#ffffff","#9c1c2b","#c9a24a"];
+  const P=Array.from({length:160},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,v:2+Math.random()*3,r:Math.random()*6.28,s:5+Math.random()*6,c:cols[Math.random()*4|0]}));
+  let f=0;(function loop(){x.clearRect(0,0,c.width,c.height);
+    for(const p of P){p.y+=p.v;p.x+=Math.sin(p.r+f/20);p.r+=.05;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()}
+    if(++f<420)requestAnimationFrame(loop);else x.clearRect(0,0,c.width,c.height)})();
+}
+
+function render(){
+  reel();tick();window.scrollTo(0,0);
+  if(st.step<0)intro();else if(st.step>LOCKS.length)final();else scene(st.step);
+}
+render();
+}
+</script>
+</body>
+</html>
