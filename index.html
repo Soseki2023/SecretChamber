@@ -117,6 +117,8 @@ ol.q{padding-left:22px;margin:8px 0 14px}ol.q li{margin-bottom:8px}
 .card .txt{padding:20px 22px 24px;font-size:17px}
 .addr{display:inline-block;margin:6px 0 12px;padding:6px 14px;border-radius:30px;background:rgba(0,0,0,.45);font-size:14px}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
+.morse{display:grid;gap:10px;margin:16px 0}.morse div{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}.morse span{font-size:13px;font-weight:900;opacity:.7;white-space:nowrap}.morse b{font:800 clamp(24px,7vw,34px)/1.2 ui-monospace,Menlo,monospace;color:var(--gold);white-space:nowrap;letter-spacing:.1em}
+.mtab{width:100%;max-width:280px;margin:8px auto 0;border-collapse:collapse}.mtab td{padding:3px 8px;border-bottom:1px solid rgba(255,255,255,.12);font:700 17px ui-monospace,Menlo,monospace;white-space:nowrap}.mtab td:first-child{color:var(--gold);width:2ch}
 .cita{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;text-align:left;margin:16px 0;padding:14px 16px;border:2px solid var(--red);border-radius:6px;font-size:17px}
 .cita .cl{font-weight:900;color:var(--red)}
 .mapa{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;margin:4px 0 16px;border-radius:40px;background:var(--red);color:#fff;font-weight:900;text-decoration:none}
@@ -181,9 +183,9 @@ const LOCKS = [
    pistas:["Privet Drive número 4.","Andén nueve y tres cuartos. Las reliquias son la varita, la piedra y la capa."]},
   {k:"bat", t:"La batseñal", jp:"合図", tipo:"num", n:2, r:"48", letra:"G",
    html:`<p>El comisario Gordon enciende la batseñal sobre la luna llena, pero esta noche parpadea de forma extraña. Alfred apunta lo que ve:</p>
-   <div class="cipher">· · · · —&nbsp;&nbsp;&nbsp;— — — · ·</div>
+   <div class="morse"><div><span>1.ª cifra</span><b>· · · · —</b></div><div><span>2.ª cifra</span><b>— — — · ·</b></div></div>
    <div class="clue">Son dos cifras en un código que usaban los telegrafistas. Puntos y rayas.</div>`,
-   pistas:["Es código Morse. En Morse, los números tienen siempre cinco señales.","El 1 es · — — — — y el 6 es — · · · ·. Resulta un número muy especial para ti hoy."]}
+   pistas:["Es código Morse, el que usaban los telegrafistas. En Morse, cada número tiene siempre cinco señales.",`Tabla de números en Morse:<table class="mtab"><tr><td>1</td><td>· — — — —</td></tr><tr><td>2</td><td>· · — — —</td></tr><tr><td>3</td><td>· · · — —</td></tr><tr><td>4</td><td>· · · · —</td></tr><tr><td>5</td><td>· · · · ·</td></tr><tr><td>6</td><td>— · · · ·</td></tr><tr><td>7</td><td>— — · · ·</td></tr><tr><td>8</td><td>— — — · ·</td></tr><tr><td>9</td><td>— — — — ·</td></tr><tr><td>0</td><td>— — — — —</td></tr></table>`,"Resulta un número muy especial para ti hoy."]}
 ];
 const FINAL = {r:["HOGWARTS"]};
 
